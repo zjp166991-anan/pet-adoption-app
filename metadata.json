@@ -1,0 +1,8 @@
+{
+  "name": "PawHome - Pet Adoption Platform",
+  "description": "A comprehensive pet adoption platform featuring pet discovery, detailed pet profiles, step-by-step adoption applications, and a user dashboard to track adoption progress.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
