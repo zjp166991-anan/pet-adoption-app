@@ -37,6 +37,7 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 // Files for JSON storage
 const USERS_FILE = path.join(__dirname, 'users.json');
 const OWNERS_FILE = path.join(__dirname, 'pet_owners.json');
+const APP_OWNERS_FILE = path.join(__dirname, 'application_owners.json');
 const LOCAL_MSGS_FILE = path.join(__dirname, 'local_messages.json');
 
 // Helper to handle async errors
@@ -85,39 +86,76 @@ app.post('/api/upload', upload.single('image'), (req, res) => {
 // --- Auth Routes ---
 
 app.post('/api/auth/register', (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) return res.status(400).json({ error: 'Missing fields' });
-  
-  const users = readJson(USERS_FILE);
-  if (users.find(u => u.username === username)) {
-    return res.status(409).json({ error: 'Username already exists' });
+  try {
+    console.log('Register attempt:', req.body);
+    const { username, password } = req.body;
+    if (!username || !password) {
+      console.log('Register missing fields');
+      return res.status(400).json({ error: 'Missing fields' });
+    }
+    
+    const users = readJson(USERS_FILE);
+    
+    if (!Array.isArray(users)) {
+      console.error('Users file is not an array:', users);
+      return res.status(500).json({ error: 'User data corruption' });
+    }
+
+    if (users.find(u => u.username === username)) {
+      console.log('Register username exists:', username);
+      return res.status(409).json({ error: 'Username already exists' });
+    }
+    
+    const newUser = {
+      id: crypto.randomUUID(),
+      username,
+      password, // Storing plain text for demo simplicity as requested
+      created_at: new Date().toISOString()
+    };
+    
+    users.push(newUser);
+    writeJson(USERS_FILE, users);
+    
+    const { password: _, ...userWithoutPass } = newUser;
+    console.log('Register successful:', username);
+    res.status(201).json(userWithoutPass);
+  } catch (err) {
+    console.error('Register Route Error:', err);
+    res.status(500).json({ error: 'Register Internal Error', details: err.message });
   }
-  
-  const newUser = {
-    id: crypto.randomUUID(),
-    username,
-    password, // Storing plain text for demo simplicity as requested
-    created_at: new Date().toISOString()
-  };
-  
-  users.push(newUser);
-  writeJson(USERS_FILE, users);
-  
-  const { password: _, ...userWithoutPass } = newUser;
-  res.status(201).json(userWithoutPass);
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const { username, password } = req.body;
-  const users = readJson(USERS_FILE);
-  const user = users.find(u => u.username === username && u.password === password);
+  try {
+    console.log('Login attempt:', req.body);
+    const { username, password } = req.body;
+    if (!username || !password) {
+      console.log('Login missing fields');
+      return res.status(400).json({ error: 'Username and password required' });
+    }
+
+    const users = readJson(USERS_FILE);
+    console.log('Users loaded:', users.length);
+    
+    if (!Array.isArray(users)) {
+      console.error('Users file is not an array:', users);
+      return res.status(500).json({ error: 'User data corruption' });
+    }
+
+    const user = users.find(u => u.username === username && u.password === password);
   
-  if (!user) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+    if (!user) {
+      console.log('Login failed: Invalid credentials for', username);
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+  
+    const { password: _, ...userWithoutPass } = user;
+    console.log('Login successful:', username);
+    res.json(userWithoutPass);
+  } catch (err) {
+    console.error('Login Route Error:', err);
+    res.status(500).json({ error: 'Login Internal Error', details: err.message });
   }
-  
-  const { password: _, ...userWithoutPass } = user;
-  res.json(userWithoutPass);
 });
 
 // --- Pet Routes ---

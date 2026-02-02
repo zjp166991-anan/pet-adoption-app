@@ -63,9 +63,24 @@ export const api = {
       body: JSON.stringify({ username, password }),
     });
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Registration failed');
+      const text = await response.text();
+      try {
+        const error = JSON.parse(text);
+        throw new Error(error.error || 'Registration failed');
+      } catch (e) {
+        console.error('Registration Error Response:', text);
+        throw new Error(`Registration failed: Server returned ${response.status} ${response.statusText} (${text.substring(0, 30)}...)`);
+      }
     }
+    
+    // Check if response is JSON
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await response.text();
+      console.error('Registration Invalid Content-Type:', contentType, text);
+      throw new Error(`Registration failed: Expected JSON but got ${contentType}`);
+    }
+    
     return await response.json();
   },
 
@@ -76,9 +91,24 @@ export const api = {
       body: JSON.stringify({ username, password }),
     });
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Login failed');
+      const text = await response.text();
+      try {
+        const error = JSON.parse(text);
+        throw new Error(error.error || 'Login failed');
+      } catch (e) {
+        console.error('Login Error Response:', text);
+        throw new Error(`Login failed: Server returned ${response.status} ${response.statusText} (${text.substring(0, 30)}...)`);
+      }
     }
+
+    // Check if response is JSON
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await response.text();
+      console.error('Login Invalid Content-Type:', contentType, text);
+      throw new Error(`Login failed: Expected JSON but got ${contentType}`);
+    }
+
     return await response.json();
   },
 
